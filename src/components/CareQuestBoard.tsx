@@ -852,6 +852,12 @@ export function CareQuestBoard({
                                 <span className="truncate">
                                   {person.displayName}
                                 </span>
+                                {isAttrInFlight ? (
+                                  <Loader2
+                                    className="ml-auto h-3.5 w-3.5 shrink-0 animate-spin"
+                                    aria-hidden="true"
+                                  />
+                                ) : null}
                               </button>
                             );
                           })}
@@ -864,36 +870,118 @@ export function CareQuestBoard({
           </ul>
         ) : null}
 
-        <div className="mt-4">
-          <button
-            type="button"
-            onClick={() => void handleFeedMeal()}
-            disabled={Boolean(inFlightAction)}
-            data-testid="feed-cta"
-            className={`inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-[12px] px-4 font-display text-base font-bold kitchen-transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
-              meals.state === "OVERDUE"
-                ? "bg-[var(--coral-text)] text-white hover:bg-[var(--coral-strong)] focus-visible:ring-[var(--coral-text)]"
-                : meals.isGoalMet
-                  ? "border border-[var(--border-control)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:bg-[var(--border-hairline)] focus-visible:ring-[var(--ring-focus)]"
-                  : "bg-[var(--brand-primary)] text-[var(--brand-on-primary)] hover:bg-[var(--brand-strong)] focus-visible:ring-[var(--ring-focus)]"
-            } disabled:opacity-65`}
+        <div className="mt-4 space-y-2.5">
+          <div
+            className="grid gap-2"
+            style={{
+              gridTemplateColumns: `repeat(${Math.max(1, meals.target)}, minmax(0, 1fr))`,
+            }}
+            aria-label="Meal slots today"
           >
-            {isMealInFlight ? (
-              <>
-                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-                <span>{UI_COPY.meals.savingCta}</span>
-              </>
-            ) : (
-              <>
-                <Check className="h-5 w-5" aria-hidden="true" />
-                <span>
-                  {meals.isGoalMet
-                    ? UI_COPY.meals.extraMealCta
-                    : UI_COPY.meals.markFedCta}
-                </span>
-              </>
-            )}
-          </button>
+            {Array.from({ length: meals.target }, (_, idx) => {
+              const slotNum = idx + 1;
+              const isDone = meals.count >= slotNum;
+              return (
+                <div
+                  key={slotNum}
+                  className={`flex min-h-[36px] items-center justify-center gap-1 rounded-[var(--radius-sm)] border px-2 text-xs font-bold tabular-nums kitchen-transition ${
+                    isDone
+                      ? "border-[var(--sage-border)] bg-[var(--sage-bg)] text-[var(--sage-strong)]"
+                      : "border-dashed border-[var(--border-control)] bg-[var(--bg-subtle)]/60 text-[var(--ink-tertiary)]"
+                  }`}
+                >
+                  {isDone ? (
+                    <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  ) : null}
+                  <span>Meal {slotNum}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          {!meals.isGoalMet ? (
+            <p
+              data-testid="meal-counter-reminder"
+              className="rounded-[var(--radius-sm)] border border-[var(--brand-border)] bg-[var(--brand-bg)]/70 px-3 py-2 text-xs font-semibold text-[var(--brand-strong)]"
+            >
+              {meals.count === 0
+                ? UI_COPY.meals.counterReminderEmpty
+                : UI_COPY.meals.counterReminderProgress(meals.count, meals.target)}
+            </p>
+          ) : null}
+
+          {(() => {
+            const latestEntry = meals.entries[meals.entries.length - 1];
+            const canUndoLatest = Boolean(latestEntry?.canUndo);
+
+            return (
+              <div className="flex items-stretch gap-2">
+                {canUndoLatest && latestEntry ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleUndoMeal(latestEntry.id)}
+                    disabled={Boolean(inFlightAction)}
+                    data-testid="feed-counter-undo"
+                    aria-label="Undo last meal"
+                    className="inline-flex min-h-[56px] shrink-0 items-center justify-center gap-1 rounded-[12px] border border-[var(--border-control)] bg-[var(--bg-subtle)] px-3.5 font-display text-sm font-bold text-[var(--ink-primary)] hover:bg-[var(--border-hairline)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] disabled:opacity-65 kitchen-transition sunlit-press"
+                  >
+                    {inFlightAction === `undo:${latestEntry.id}` ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <span>-1</span>
+                    )}
+                  </button>
+                ) : null}
+
+                <button
+                  type="button"
+                  onClick={() => void handleFeedMeal()}
+                  disabled={Boolean(inFlightAction)}
+                  data-testid="feed-cta"
+                  className={`inline-flex min-h-[56px] flex-1 items-center justify-between gap-2 rounded-[12px] px-3.5 font-display text-base font-bold kitchen-transition sunlit-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+                    meals.state === "OVERDUE"
+                      ? "bg-[var(--coral-text)] text-white hover:bg-[var(--coral-strong)] focus-visible:ring-[var(--coral-text)]"
+                      : meals.isGoalMet
+                        ? "border border-[var(--border-control)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:bg-[var(--border-hairline)] focus-visible:ring-[var(--ring-focus)]"
+                        : "bg-[var(--brand-primary)] text-[var(--brand-on-primary)] hover:bg-[var(--brand-strong)] focus-visible:ring-[var(--ring-focus)]"
+                  } disabled:opacity-65`}
+                >
+                  {isMealInFlight ? (
+                    <span className="flex w-full items-center justify-center gap-2">
+                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                      <span>{UI_COPY.meals.savingCta}</span>
+                    </span>
+                  ) : (
+                    <>
+                      <span
+                        className={`inline-flex h-8 min-w-[36px] items-center justify-center rounded-[8px] px-2 text-sm font-extrabold tabular-nums ${
+                          meals.isGoalMet
+                            ? "bg-[var(--bg-card)] text-[var(--ink-primary)] border border-[var(--border-hairline)]"
+                            : "bg-white/20 text-white"
+                        }`}
+                      >
+                        +1
+                      </span>
+                      <span className="truncate">
+                        {meals.isGoalMet
+                          ? UI_COPY.meals.extraMealCta
+                          : UI_COPY.meals.feedCounterCta}
+                      </span>
+                      <span
+                        className={`inline-flex h-8 items-center justify-center rounded-full px-2.5 text-xs font-bold tabular-nums ${
+                          meals.isGoalMet
+                            ? "bg-[var(--sage-bg)] text-[var(--sage-strong)] border border-[var(--sage-border)]"
+                            : "bg-white/20 text-white"
+                        }`}
+                      >
+                        {meals.count} / {meals.target}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </div>
+            );
+          })()}
         </div>
 
         {meals.showFoodStockPiggyback ? (
@@ -907,19 +995,23 @@ export function CareQuestBoard({
             <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
               {SUPPLY_LEVELS.map((lvl) => {
                 const isSelected = snapshot.supplies.food.level === lvl;
+                const isUpdating = inFlightAction === `supply:CAT_FOOD:${lvl}`;
                 return (
                   <button
                     key={lvl}
                     type="button"
                     disabled={Boolean(inFlightAction)}
                     onClick={() => void handleUpdateSupply("CAT_FOOD", lvl)}
-                    className={`min-h-[44px] rounded-[10px] border px-2 text-sm font-bold kitchen-transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber-text)] ${
+                    className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[10px] border px-2 text-sm font-bold kitchen-transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber-text)] ${
                       isSelected
                         ? "border-[var(--amber-text)] bg-white text-[var(--amber-strong)]"
                         : "border-[var(--amber-border)] bg-white/80 text-[var(--ink-primary)] hover:bg-white"
                     }`}
                   >
-                    {UI_COPY.supplies.levels[lvl]}
+                    {isUpdating ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : null}
+                    <span>{UI_COPY.supplies.levels[lvl]}</span>
                   </button>
                 );
               })}
@@ -950,6 +1042,8 @@ export function CareQuestBoard({
   const allMealsDoneAndSafe =
     snapshot.survivability.status === "SAFE" && snapshot.meals.isGoalMet;
   const isLitterActionFocus = focalCard === "litter";
+  const isLitterActionNeeded =
+    snapshot.litter.state === "DUE_NOW" || snapshot.litter.state === "OVERDUE";
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] pb-24">
@@ -1101,7 +1195,15 @@ export function CareQuestBoard({
               <div className="flex items-center gap-3 min-w-0">
                 <span
                   aria-hidden="true"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-btn)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-btn)] ${
+                    snapshot.litter.state === "OVERDUE"
+                      ? "bg-[var(--coral-bg)] text-[var(--coral-strong)]"
+                      : snapshot.litter.state === "DUE_NOW"
+                        ? "bg-[var(--brand-bg)] text-[var(--brand-primary)]"
+                        : snapshot.litter.state === "DONE"
+                          ? "bg-[var(--sage-bg)] text-[var(--sage-strong)]"
+                          : "bg-[var(--bg-subtle)] text-[var(--ink-secondary)]"
+                  }`}
                 >
                   <Sparkles className="h-5 w-5" />
                 </span>
@@ -1118,7 +1220,18 @@ export function CareQuestBoard({
               <span
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${litterTone.badge}`}
               >
-                <StateIcon state={snapshot.litter.state} />
+                {isLitterActionNeeded ? (
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 w-2 rounded-full motion-safe:animate-pulse ${
+                      snapshot.litter.state === "OVERDUE"
+                        ? "bg-[var(--coral-accent)]"
+                        : "bg-[var(--amber-accent)]"
+                    }`}
+                  />
+                ) : (
+                  <StateIcon state={snapshot.litter.state} />
+                )}
                 <span className="optical-trim">{UI_COPY.litter.states[snapshot.litter.state]}</span>
               </span>
             </div>
@@ -1142,31 +1255,51 @@ export function CareQuestBoard({
             ) : null}
 
             <div className="mt-4">
-              <button
-                type="button"
-                onClick={() => void handleCleanLitter()}
-                disabled={Boolean(inFlightAction)}
-                data-testid="litter-clean-cta"
-                className={`inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-[12px] px-4 font-display text-base font-bold kitchen-transition sunlit-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
-                  snapshot.litter.state === "OVERDUE"
-                    ? "bg-[var(--coral-text)] text-white hover:bg-[var(--coral-strong)] focus-visible:ring-[var(--coral-text)]"
-                    : snapshot.litter.state === "DUE_NOW"
-                      ? "bg-[var(--brand-primary)] text-[var(--brand-on-primary)] hover:bg-[var(--brand-strong)] focus-visible:ring-[var(--ring-focus)]"
-                      : "border border-[var(--border-control)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:bg-[var(--border-hairline)] focus-visible:ring-[var(--ring-focus)]"
-                } disabled:opacity-65`}
-              >
-                {inFlightAction === "litter:clean" ? (
-                  <>
-                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-                    <span>{UI_COPY.litter.savingCta}</span>
-                  </>
-                ) : (
-                  <>
-                    <Check className="h-5 w-5" aria-hidden="true" />
-                    <span>{UI_COPY.litter.markCleanedCta}</span>
-                  </>
-                )}
-              </button>
+              {isLitterActionNeeded ? (
+                <button
+                  type="button"
+                  onClick={() => void handleCleanLitter()}
+                  disabled={Boolean(inFlightAction)}
+                  data-testid="litter-clean-cta"
+                  className={`inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-[12px] px-4 font-display text-base font-bold kitchen-transition sunlit-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+                    snapshot.litter.state === "OVERDUE"
+                      ? "bg-[var(--coral-text)] text-white hover:bg-[var(--coral-strong)] focus-visible:ring-[var(--coral-text)]"
+                      : "bg-[var(--brand-primary)] text-[var(--brand-on-primary)] hover:bg-[var(--brand-strong)] focus-visible:ring-[var(--ring-focus)]"
+                  } disabled:opacity-65`}
+                >
+                  {inFlightAction === "litter:clean" ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                      <span>{UI_COPY.litter.savingCta}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="h-5 w-5" aria-hidden="true" />
+                      <span>{UI_COPY.litter.markCleanedCta}</span>
+                    </>
+                  )}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleCleanLitter()}
+                  disabled={Boolean(inFlightAction)}
+                  data-testid="litter-clean-cta"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[var(--radius-btn)] border border-dashed border-[var(--border-control)] bg-[var(--bg-subtle)]/60 px-3.5 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] disabled:opacity-65 kitchen-transition sunlit-press"
+                >
+                  {inFlightAction === "litter:clean" ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      <span>{UI_COPY.litter.savingCta}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{UI_COPY.litter.earlyCleanCta}</span>
+                    </>
+                  )}
+                </button>
+              )}
             </div>
 
             {snapshot.litter.showLitterStockPiggyback ? (
@@ -1180,6 +1313,7 @@ export function CareQuestBoard({
                 <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {SUPPLY_LEVELS.map((lvl) => {
                     const isSelected = snapshot.supplies.litter.level === lvl;
+                    const isUpdating = inFlightAction === `supply:CAT_LITTER:${lvl}`;
                     return (
                       <button
                         key={lvl}
@@ -1188,13 +1322,16 @@ export function CareQuestBoard({
                         onClick={() =>
                           void handleUpdateSupply("CAT_LITTER", lvl)
                         }
-                        className={`min-h-[44px] rounded-[10px] border px-2 text-sm font-bold kitchen-transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber-text)] ${
+                        className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[10px] border px-2 text-sm font-bold kitchen-transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber-text)] ${
                           isSelected
                             ? "border-[var(--amber-text)] bg-white text-[var(--amber-strong)]"
                             : "border-[var(--amber-border)] bg-white/80 text-[var(--ink-primary)] hover:bg-white"
                         }`}
                       >
-                        {UI_COPY.supplies.levels[lvl]}
+                        {isUpdating ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : null}
+                        <span>{UI_COPY.supplies.levels[lvl]}</span>
                       </button>
                     );
                   })}
@@ -1240,6 +1377,8 @@ export function CareQuestBoard({
                         ? snapshot.supplies.food.level
                         : snapshot.supplies.litter.level;
                     const isSelected = currentLevel === lvl;
+                    const isUpdating =
+                      inFlightAction === `supply:${expandedSupplyKey}:${lvl}`;
                     return (
                       <button
                         key={lvl}
@@ -1249,13 +1388,16 @@ export function CareQuestBoard({
                         onClick={() =>
                           void handleUpdateSupply(expandedSupplyKey, lvl)
                         }
-                        className={`min-h-[44px] rounded-[var(--radius-btn)] border px-3 text-sm font-bold kitchen-transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+                        className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[var(--radius-btn)] border px-3 text-sm font-bold kitchen-transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
                           isSelected
                             ? "border-[var(--sage-text)] bg-[var(--sage-bg)] text-[var(--sage-strong)]"
                             : "border-[var(--border-control)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
                         }`}
                       >
-                        {UI_COPY.supplies.levels[lvl]}
+                        {isUpdating ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : null}
+                        <span>{UI_COPY.supplies.levels[lvl]}</span>
                       </button>
                     );
                   })}

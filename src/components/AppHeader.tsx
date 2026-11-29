@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { ChevronDown, Settings } from "lucide-react";
+import Link, { useLinkStatus } from "next/link";
+import { ChevronDown, Loader2, Settings } from "lucide-react";
 import { canAccessNavTab, type AppNavTab } from "@/lib/role-access";
 import type { Caregiver, CaregiverRole } from "@/lib/types";
 import { UI_COPY } from "@/lib/copy";
@@ -9,6 +9,31 @@ import { CaregiverBadge } from "./CaregiverBadge";
 import { MakiCatIcon } from "./MakiCatIcon";
 
 export type ActiveNavTab = AppNavTab;
+
+function TabLinkContent({ label }: { label: string }) {
+  const { pending } = useLinkStatus();
+  return (
+    <span
+      className={`inline-flex items-center justify-center gap-1.5 min-w-0 ${
+        pending ? "opacity-90" : ""
+      }`}
+    >
+      {pending ? (
+        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+      ) : null}
+      <span className="truncate">{label}</span>
+    </span>
+  );
+}
+
+function SettingsLinkContent() {
+  const { pending } = useLinkStatus();
+  return pending ? (
+    <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+  ) : (
+    <Settings className="h-5 w-5" aria-hidden="true" />
+  );
+}
 
 interface AppHeaderProps {
   token: string;
@@ -128,7 +153,7 @@ export function AppHeader({
                     : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
                 }`}
               >
-                <Settings className="h-5 w-5" aria-hidden="true" />
+                <SettingsLinkContent />
               </Link>
             ) : null}
           </div>
@@ -152,7 +177,7 @@ export function AppHeader({
                       : "border-transparent font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                   }`}
                 >
-                  <span className="truncate">{item.label}</span>
+                  <TabLinkContent label={item.label} />
                 </Link>
               );
             })}

@@ -90,7 +90,11 @@ export const UI_COPY = {
     overdueBody: (count: number, target: number, helperName: string) =>
       `Only ${count} of ${target} meals logged. Check Maki's bowl or ask ${helperName}.`,
     markFedCta: "Mark fed",
+    feedCounterCta: "Feed Maki",
     extraMealCta: "Log extra meal",
+    counterReminderEmpty: "Tap +1 every time you feed Maki.",
+    counterReminderProgress: (count: number, target: number) =>
+      `${count} of ${target} done. Tap +1 after the next meal.`,
     savingCta: "Saving meal...",
     undoCta: "Undo",
     changeNameCta: "Change name",
@@ -104,7 +108,7 @@ export const UI_COPY = {
     title: "Litter box",
     cadenceHint: "Clean every 2 days",
     states: {
-      UPCOMING: "Upcoming",
+      UPCOMING: "Not due today",
       DUE_NOW: "Due now",
       OVERDUE: "Overdue",
       DONE: "Clean",
@@ -116,6 +120,7 @@ export const UI_COPY = {
     overdueBody: (hoursLate: number) =>
       `Litter clean is ${hoursLate} hours late. Tap below when done.`,
     markCleanedCta: "Mark litter cleaned",
+    earlyCleanCta: "Cleaned early? Log clean",
     savingCta: "Saving clean...",
     savedToast: "Saved: Litter box marked clean.",
     litterPiggybackQuestion: "Quick check: How much cat litter is left?",
